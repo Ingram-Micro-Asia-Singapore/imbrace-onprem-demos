@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-SG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember &amp; Lime HQ</title>
+<link rel="icon" href="assets/monogram.svg">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <a class="wordmark" href="#/home">Ember <em>&amp;</em> Lime<small>HQ</small></a>
+    <div class="ops-nav">
+    <div class="navgroup"><span class="eyebrow">Overview</span>
+      <a class="nav" data-r="home" href="#/home"><i data-i="house"></i>Home</a>
+      <a class="nav" data-r="alerts" href="#/alerts"><i data-i="bell-simple"></i>Alerts<span class="count" id="nav-alerts"></span></a>
+    </div>
+    <div class="navgroup"><span class="eyebrow">Contracts</span>
+      <a class="nav" data-r="contracts" href="#/contracts"><i data-i="scroll"></i>Register<span class="count" id="nav-contracts"></span></a>
+      <a class="nav" data-r="timeline" href="#/timeline"><i data-i="calendar-dots"></i>Notice timeline</a>
+    </div>
+    <div class="navgroup"><span class="eyebrow">Operations</span>
+      <a class="nav" data-r="outlets" href="#/outlets"><i data-i="storefront"></i>Outlets</a>
+      <a class="nav" data-r="people" href="#/people"><i data-i="users-three"></i>People</a>
+      <a class="nav" data-r="food-safety" href="#/food-safety"><i data-i="thermometer"></i>Food Safety</a>
+      <a class="nav" data-r="ck" href="#/outlets/CK"><i data-i="cooking-pot"></i>Central Kitchen</a>
+    </div>
+    </div>
+    <div class="me"><div class="av" id="me-av"></div><div><b id="me-name"></b><span id="me-role"></span></div></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="iconbtn menu-btn" id="menu" aria-label="Menu"><i data-i="list-bullets"></i></button>
+      <div class="crumbs" id="crumbs"></div>
+      <label class="search"><i data-i="magnifying-glass"></i><input id="q" placeholder="Search contracts, outlets, people" autocomplete="off"><span class="kbd">⌘K</span></label>
+      <span class="offline" id="offline" hidden></span>
+      <a class="iconbtn" href="#/alerts" aria-label="Alerts"><i data-i="bell-simple"></i><span class="badge" id="bell" hidden></span></a>
+      <button class="btn primary" id="askhq"><i data-i="chat-centered-text"></i><span>Ask HQ</span></button>
+    </header>
+    <div class="scroll" id="scroll"><div id="view"></div></div>
+  </div>
+  <aside class="chat" id="chat" hidden>
+    <div class="ch"><h3>Contracts Assistant</h3><span class="scope" id="scope">Scope: register · all outlets</span>
+      <span class="sp"></span>
+      <button class="iconbtn" id="chat-clear" title="New conversation"><i data-i="minus"></i></button>
+      <button class="iconbtn" id="chat-close" title="Close (Esc)"><i data-i="x"></i></button></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="ctx" id="ctx"></div>
+    <div class="composer">
+      <textarea id="t" rows="2" placeholder="Ask about a contract, a clause or a deadline"></textarea>
+      <div class="row">
+        <div class="prompts"><button class="btn" id="pbtn" style="height:26px">Prompts <i data-i="caret-down"></i></button><div class="menu" id="pmenu" hidden></div></div>
+        <button class="send" id="send" aria-label="Send"><i data-i="arrow-up"></i></button>
+      </div>
+    </div>
+    <div class="disclaim">Answers cite the contracts folder and the register. Check the signed PDF before serving notice.</div>
+  </aside>
+</div>
+<script src="assets/icons.js"></script>
+<script src="assets/snapshot.js"></script>
+<script src="assets/api.js"></script>
+<script src="assets/docindex.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

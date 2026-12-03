@@ -1,0 +1,57 @@
+/* Supplier desk layout */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+.topbar { background: var(--tw-navy-900); color: #fff; border-bottom: 4px solid var(--tw-orange-600) }
+.topbar .wrap { display: flex; align-items: center; gap: 16px; min-height: 56px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px }
+.topbar .where { font-size: 14px; font-weight: 500; color: rgba(255,255,255,.7); padding-left: 16px; border-left: 1px solid rgba(255,255,255,.2) }
+.topbar .who { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.topbar select { height: 32px; background: var(--tw-navy-700); color: #fff; border-color: rgba(255,255,255,.25); font-size: 13px }
+.toplink { color: rgba(255,255,255,.85); font-size: 13px; text-decoration: underline; text-decoration-color: var(--tw-orange-600); text-underline-offset: 3px }
+.honest.on-navy { background: transparent; color: rgba(255,255,255,.7); border-color: rgba(255,255,255,.35) }
+.overline.on-navy, .label.on-navy { color: rgba(255,255,255,.72) }
+.band { position: relative; height: 220px; background: var(--tw-navy-900); overflow: hidden }
+.band > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 55% }
+.band-in { position: relative; height: 100%; display: flex; align-items: stretch; gap: 24px }
+.band-text { background: var(--overlay-navy); color: #fff; padding: 24px 28px; align-self: stretch; max-width: 520px; display: flex; flex-direction: column; justify-content: center }
+.band-text h1 { color: #fff; font-size: 40px; line-height: 44px; letter-spacing: -0.02em; margin: 6px 0 8px }
+.band-text p { margin: 0; color: rgba(255,255,255,.85); font-size: 14px }
+.band-figs { margin-left: auto; align-self: center; display: flex; background: var(--tw-navy-900); color: #fff }
+.fig { padding: 14px 20px; border-left: 1px solid rgba(255,255,255,.18); min-width: 128px }
+.fig:first-child { border-left: 0 }
+.fig .v { font: 500 26px/30px var(--font-display); font-variant-numeric: normal; margin: 4px 0 2px; white-space: nowrap }
+.fig .v .cur { font-size: 13px; color: rgba(255,255,255,.6); margin-right: 4px }
+.fig .v .cents { color: rgba(255,255,255,.6) }
+.fig .ctx { font-size: 12px; color: rgba(255,255,255,.62) }
+.desk { padding-top: 32px; padding-bottom: 40px }
+.cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; margin-bottom: 40px; align-items: start }
+.side { display: grid; gap: 24px; min-width: 0 }
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 160px; background: var(--sunken); border: 1px dashed var(--line-300); border-radius: 4px; padding: 20px; text-align: center; cursor: pointer; color: var(--ink-700) }
+.drop.hover { border-color: var(--tw-navy-900); background: var(--tw-navy-100) }
+.drop-t { font-size: 15px; font-weight: 500; color: var(--ink-900) } .drop-t u { text-decoration-color: var(--tw-orange-600); text-underline-offset: 3px }
+.qrow { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--line-200); min-width: 0 }
+.qrow .grow { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.qfields .kv { margin: 8px 0 6px; grid-template-columns: 120px 1fr }
+.submit-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 16px; flex-wrap: wrap }
+.steps { list-style: none; margin: 0; padding: 0 20px; counter-reset: s }
+.steps li { counter-increment: s; padding: 14px 0 14px 32px; border-bottom: 1px solid var(--line-200); position: relative }
+.steps li:last-child { border-bottom: 0 }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 13px; font: 600 15px var(--font-display); color: var(--tw-navy-900) }
+.steps b { display: block; font-weight: 600 } .steps span { color: var(--ink-700); font-size: 13px }
+.contact a { color: var(--ink-900) }
+.subs tr.why { display: none } .subs tr.why.open { display: table-row } .subs tr.why td { background: #FCFCFC; padding: 12px 16px 14px }
+.desk-foot { background: var(--surface); border-top: 1px solid var(--line-200) }
+.idx { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-top: 32px; padding-bottom: 32px }
+.idx a { display: block; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--line-100); text-decoration: none; color: var(--ink-700) }
+.idx .overline { margin-bottom: 6px }
+.foot-band { display: block; width: 100%; height: 120px; object-fit: cover }
+.legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 14px; padding-bottom: 18px; font-size: 12px; color: var(--ink-500) }
+@media (max-width: 960px) { .cols { grid-template-columns: 1fr } .band { height: auto } .band-in { flex-direction: column; padding-top: 0; padding-bottom: 16px } .band-text { max-width: none } .band-figs { margin-left: 0; align-self: stretch } }
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px }
+  .topbar .where { display: none } .topbar .who { margin-left: 0; width: 100% }
+  .band-in { padding-left: 0; padding-right: 0 }
+  .band-text { padding: 20px 16px } .band-text h1 { font-size: 30px; line-height: 34px }
+  .band-figs { flex-wrap: wrap } .fig { flex: 1 1 33%; min-width: 0; padding: 12px 14px } .fig .v { font-size: 20px }
+  .idx { grid-template-columns: 1fr 1fr } .foot-band { height: 64px }
+  .subs .tbl th:nth-child(4), .subs .tbl td:nth-child(4), .subs .tbl th:nth-child(8), .subs .tbl td:nth-child(8) { display: none }
+}
