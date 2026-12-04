@@ -7,8 +7,6 @@ window.API = (() => {
   const OFFLINE = !!S;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const clone = (v) => JSON.parse(JSON.stringify(v));
-  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
-  const STOP = new Set(['the', 'and', 'our', 'what', 'which', 'are', 'for', 'with', 'any', 'does', 'how', 'about', 'this', 'that', 'there', 'when', 'who', 'contract', 'contracts']);
 
   async function get(path) {
     if (OFFLINE) {
@@ -21,39 +19,70 @@ window.API = (() => {
   }
 
   /** Replays recorded events at their real times (t, seconds), divided by speed. Returns when done or skipped. */
-  function replay(events, onEvent, { speed = 1, control = {} } = {}) {
+  function replay(events, onEvent, { speed = 1, control = {}, maxGap = null } = {}) {
     return new Promise(async (resolve) => {
-      const start = performance.now();
+      const start = performance.now(); let shift = 0, prevT = 0;
       for (const e of events) {
-        if (e.t != null && !control.skip) { const due = (e.t * 1000) / speed; const wait = due - (performance.now() - start); if (wait > 0) await new Promise((r) => { const id = setTimeout(r, wait); control.cancel = () => { clearTimeout(id); r(); }; }); }
+        // maxGap (seconds): long silences (tool calls, model thinking) are shortened to keep the replay moving
+        if (e.t != null && maxGap != null) { if (e.t - prevT > maxGap) shift += e.t - prevT - maxGap; prevT = e.t; }
+        if (e.t != null && !control.skip) { const due = ((e.t - shift) * 1000) / speed; const wait = due - (performance.now() - start); if (wait > 0) await new Promise((r) => { const id = setTimeout(r, wait); control.cancel = () => { clearTimeout(id); r(); }; }); }
         onEvent(clone(e));
       }
       resolve();
     });
   }
 
-  function closest(q) {
-    const a = new Set(norm(q)); let best = null, score = 0;
-    for (const rec of S.runs.chat) {
-      const b = new Set(norm(rec.question)); const inter = [...a].filter((w) => b.has(w)).length;
-      const s = inter / Math.max(1, Math.min(a.size, b.size) + (Math.abs(a.size - b.size) > 4 ? 2 : 0));
-      if (s > score) { score = s; best = rec; }
-    }
-    return score >= 0.6 ? best : null;
+  // ---- offline chat lookup (same rules in flowai-tidewater/portal/public/common.js and explorer/assets/app.js):
+  // with a contract in context, its own recordings first (exact question, then closest within that contract), then an
+  // exact recording without context, then the closest overall (BM25 over question + context). Never a dead end.
+  const STOPW = new Set('a an the and or of to in on for is are was were be do does did we our us i me my you your it its this that these those what which who whom when where why how any all with from by at as about can could should would will there their them they have has had not no if than then so per'.split(' '));
+  const toks = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9/.-]+/g, ' ').split(/\s+/).map((w) => w.replace(/^[./-]+|[./-]+$/g, '')).filter((w) => w.length > 1 && !STOPW.has(w)).map((w) => w.replace(/(ies)$/, 'y').replace(/([^s])s$/, '$1'));
+  const nref = (r) => String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const low = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[?.!\s]+$/, '');
+  const ctxText = (c) => (c ? `${c.ref} ${c.title || ''} ${c.counterparty || c.supplier || ''} ${c.po || ''}` : '');
+  function bm25(recs, q, ctx) {
+    const docs = recs.map((r) => toks(r.question + ' ' + ctxText(r.context)));
+    const avg = docs.reduce((s, d) => s + d.length, 0) / Math.max(1, docs.length); const df = {};
+    for (const d of docs) for (const w of new Set(d)) df[w] = (df[w] || 0) + 1;
+    const qt = new Set(toks(q + ' ' + ctxText(ctx))); let best = null, bestScore = 0;
+    docs.forEach((d, i) => {
+      let s = 0;
+      for (const w of qt) { const f = d.filter((x) => x === w).length; if (!f) continue; s += Math.log(1 + (docs.length - df[w] + 0.5) / (df[w] + 0.5)) * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * d.length / avg)); }
+      const r = recs[i];
+      if (ctx && r.context) s *= nref(r.context.ref) === nref(ctx.ref) ? 1.5 : 0.5; // another contract's answer is a last resort
+      if (!ctx && r.context) s *= 0.6;
+      if (r.blocked) s *= 0.9;
+      if (s > bestScore) { bestScore = s; best = r; }
+    });
+    return best;
   }
+  /** -> { rec, exact, note } ; ctx = { ref, counterparty, title } or null */
+  function lookup(text, ctx) {
+    const recs = S.runs.chat, t = low(text);
+    const mine = ctx ? recs.filter((r) => r.context && nref(r.context.ref) === nref(ctx.ref)) : [];
+    let rec = mine.find((r) => low(r.question) === t) || recs.find((r) => low(r.sent) === t);
+    if (rec) return { rec, exact: true };
+    if (mine.length) {
+      const qt = new Set(toks(text)); const near = mine.filter((r) => toks(r.question).some((w) => qt.has(w)));
+      if (near.length) return { rec: bm25(near, text, null), exact: false };
+    }
+    rec = recs.find((r) => !r.context && low(r.question) === t);
+    if (rec) return { rec, exact: !ctx };
+    rec = bm25(recs, text, ctx);
+    if (rec) return { rec, exact: false };
+    return { rec: recs.find((r) => r.group === 'prompts-menu' && !r.blocked) || recs[0], exact: false, note: 'No recorded question shares a word with yours; here is a starting one.' };
+  }
+  // the context prompts recorded for every contract, in recording order
+  const CTX_PROMPTS = OFFLINE ? [...new Set(S.runs.chat.filter((r) => r.context && r.context.kind === 'contract').map((r) => r.question))] : [];
 
   /** A question to the Contracts Assistant. onEvent receives every event of the run as it happens. */
   async function runChat(text, session, onEvent, opts = {}) {
     if (OFFLINE) {
-      const rec = S.runs.chat.find((r) => r.question.trim().toLowerCase() === text.trim().toLowerCase()) || closest(text);
-      if (!rec) {
-        onEvent({ type: 'sent', t: 0, question: text }); onEvent({ type: 'unrecorded', t: 0 });
-        onEvent({ type: 'text', t: 0, d: 'This question was not recorded in the offline copy. Ask it in the live version of Ember & Lime HQ, where the Contracts Assistant answers from the contracts.' });
-        onEvent({ type: 'done', t: 0 }); return { recorded: false };
-      }
-      if (rec.question !== text) onEvent({ type: 'closest', t: 0, question: rec.question });
-      await replay(rec.events, onEvent, opts);
-      return { recorded: true, recorded_at: rec.recorded_at };
+      const ctx = opts.ctx || null; const { rec, exact, note } = lookup(text, ctx);
+      const label = (r) => r.question + (r.context ? ` (${r.context.ref})` : '');
+      if (!exact) onEvent({ type: 'closest', t: 0, question: label(rec), note });
+      await replay(rec.events, onEvent, { maxGap: 1.5, ...opts });
+      return { recorded: true, recorded_at: rec.recorded_at, slug: rec.slug, exact };
     }
     const r = await fetch('/api/run/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, session }) });
     if (!r.ok || !r.body) throw new Error('chat failed');
@@ -94,5 +123,5 @@ window.API = (() => {
     const blob = new Blob([[cols.map(q).join(','), ...rows.map((r) => cols.map((c) => q(r[c])).join(','))].join('\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
   }
-  return { OFFLINE, SNAPSHOT_AT: S?.captured_at || null, get, replay, runChat, runUpload, runRecord, runAlert, csv };
+  return { OFFLINE, SNAPSHOT_AT: S?.captured_at || null, CTX_PROMPTS, lookup, get, replay, runChat, runUpload, runRecord, runAlert, csv };
 })();

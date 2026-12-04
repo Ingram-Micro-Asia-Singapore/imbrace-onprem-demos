@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iMBrace explorer</title>
+<meta name="description" content="iMBrace on one box: two use cases, explored step by step from recorded runs.">
+<link rel="icon" href="assets/ext/ingram-logo.svg">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="assets/ext/ingram-logo.svg" alt="Ingram Micro">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-intro" data-tab="intro" aria-selected="true">iMBrace</button>
+    <button role="tab" id="tab-uc1" data-tab="uc1" aria-selected="false" aria-label="Use case 1: Contracts"><span class="lg">Use case </span>1: Contracts</button>
+    <button role="tab" id="tab-uc4" data-tab="uc4" aria-selected="false" aria-label="Use case 4: Invoice matching"><span class="lg">Use case </span>4: Invoice<span class="lg"> matching</span></button>
+  </nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<dialog id="lightbox" aria-label="Screen"><button class="close" data-close aria-label="Close">×</button><figure><img alt=""><figcaption></figcaption></figure></dialog>
+<dialog id="videobox" aria-labelledby="vb-title"><button class="close" data-close aria-label="Close">×</button><div class="vb"><h3 id="vb-title"></h3><div class="vb-media"></div><p class="vb-cap" aria-live="polite"></p><div class="vb-ctl"><button class="btn ghost" data-part="-1" aria-label="Previous part">← Previous</button><span class="vb-count"></span><button class="btn ghost" data-part="1" aria-label="Next part">Next →</button></div></div></dialog>
+<noscript><p style="padding:24px">This explorer needs JavaScript. It runs entirely offline, with no network calls.</p></noscript>
+<script src="assets/bundle.js"></script>
+<script src="assets/normalise.js"></script>
+<script src="assets/content.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

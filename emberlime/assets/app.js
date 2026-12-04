@@ -294,7 +294,13 @@ const SESSION = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 let CTX = null;
 const PROMPTS = ['Which leases need a notice decision before March 2027?', 'Summarise the rent-review and escalation clauses in our leases', 'What do we owe on exit at Outlet 2 (Bayfront Arcade)?', 'Which contracts renew automatically in the next 90 days?', 'Compare payment terms across our suppliers'];
 function openChat() { $('#chat').hidden = false; }
-function setCtx(c) { CTX = c || null; $('#ctx').innerHTML = CTX ? `<span>${esc(CTX.Counterparty)} · ${esc(CTX.ref)} added to context <button id="ctxx" aria-label="Remove">${I('x')}</button></span>` : ''; if ($('#ctxx')) $('#ctxx').onclick = () => setCtx(null); }
+function setCtx(c) { CTX = c || null; $('#ctx').innerHTML = CTX ? `<span>${esc(CTX.Counterparty)} · ${esc(CTX.ref)} added to context <button id="ctxx" aria-label="Remove">${I('x')}</button></span>` : ''; if ($('#ctxx')) $('#ctxx').onclick = () => setCtx(null); paintPrompts(); }
+// Prompts menu. In the offline copy, with a contract in context, the recorded context prompts come first.
+function paintPrompts() {
+  const ctxP = API.OFFLINE && CTX ? API.CTX_PROMPTS : [];
+  $('#pmenu').innerHTML = (ctxP.length ? `<span class="small" style="display:block;padding:4px 10px">About ${esc(CTX.ref)}</span>` + ctxP.map((p) => `<button>${esc(p)}</button>`).join('') + '<span class="small" style="display:block;padding:4px 10px">All contracts</span>' : '')
+    + PROMPTS.map((p) => `<button>${esc(p)}</button>`).join('');
+}
 function md(t) {
   let h = esc(t.trim());
   h = h.replace(/\[([^\]]+)\]\([^)]*\)/g, '<span class="cite">$1</span>')
@@ -319,15 +325,15 @@ async function ask(text) {
   const q = CTX ? `About contract ${CTX.ref} (${CTX.Counterparty}, ${CTX['Contract title'] || ''}): ${text}` : text;
   const body = w.querySelector('.body');
   try {
-    let out = '', blocked = false, closestQ = null;
+    let out = '', blocked = false, closestQ = null, closestNote = '';
     const r = await API.runChat(CTX && !API.OFFLINE ? q : text, SESSION, (e) => {
       if (e.type === 'text') { out += e.d; if (out.trim() !== "I'm sorry, your request is not allowed.") { body.innerHTML = md(out); $('#msgs').scrollTop = 1e9; } }
       if (e.type === 'guardrail') blocked = e.verdict === 'blocked';
-      if (e.type === 'closest') closestQ = e.question;
-    });
+      if (e.type === 'closest') { closestQ = e.question; closestNote = e.note || ''; }
+    }, API.OFFLINE ? { ctx: CTX ? { ref: CTX.ref, counterparty: CTX.Counterparty, title: CTX['Contract title'] || '' } : null } : undefined);
     Object.assign(r, { blocked, text: out, recorded_for: closestQ });
     if (r.blocked) body.innerHTML = '<div class="blocked"><b>Stopped by the iMBrace guardrail</b>This question was checked by the iMBrace content-safety guardrail (Llama Guard 3, running on-premise) and was not passed to the assistant.</div>';
-    else body.innerHTML = md(r.text || 'No answer.') + (r.recorded_for ? `<p class="small">Closest recorded question: “${esc(r.recorded_for)}”</p>` : '');
+    else body.innerHTML = md(r.text || 'No answer.') + (r.recorded_for ? `<p class="small">${closestNote ? esc(closestNote) + ' ' : ''}Closest recorded question: “${esc(r.recorded_for)}”</p>` : '');
   } catch { body.textContent = 'Could not reach the assistant.'; }
   $('#send').disabled = false; $('#msgs').scrollTop = 1e9;
 }
@@ -370,7 +376,10 @@ function openUpload() {
   };
 }
 
-if (API.OFFLINE) { const m = $('#offline'); m.hidden = false; m.textContent = 'Offline · snapshot ' + fmt(API.SNAPSHOT_AT.slice(0, 10)); }
+if (API.OFFLINE) {
+  const m = $('#offline'); m.hidden = false; m.textContent = 'Offline · snapshot ' + fmt(API.SNAPSHOT_AT.slice(0, 10));
+  $('.composer').insertAdjacentHTML('afterend', '<div class="disclaim" id="offnote">Offline: answers are recorded; typed questions get the closest match.</div>');
+}
 
 // ---------- boot ----------
 icons();
@@ -381,7 +390,7 @@ $('#chat-clear').onclick = () => { $('#msgs').innerHTML = ''; setCtx(null); };
 $('#send').onclick = () => { const t = $('#t').value.trim(); if (t) { $('#t').value = ''; ask(t); } };
 $('#t').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#send').click(); } };
 $('#t').oninput = () => { $('#t').style.height = 'auto'; $('#t').style.height = Math.min(140, $('#t').scrollHeight) + 'px'; };
-$('#pmenu').innerHTML = PROMPTS.map((p) => `<button>${esc(p)}</button>`).join('');
+paintPrompts();
 $('#pbtn').onclick = () => { $('#pmenu').hidden = !$('#pmenu').hidden; };
 $('#pmenu').onclick = (e) => { if (e.target.tagName === 'BUTTON') { $('#pmenu').hidden = true; ask(e.target.textContent); } };
 $('#menu').onclick = () => $('#side').classList.toggle('open');

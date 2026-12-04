@@ -37,7 +37,7 @@
 <script src="snapshot.js"></script><script src="common.js"></script><script>(async () => {
 $('#logo').innerHTML = logo(); $('#offChip').outerHTML = offlineChip();
 $$('[data-i]').forEach((s) => (s.outerHTML = icon(s.dataset.i)));
-assistant($('#asBtn'));
+const AS = assistant($('#asBtn'));
 let cfg = await j('/api/config'); let D; let invTab = 'all'; let openId = null; const mail = {};
 $('#who').value = cfg.user?.email ?? '';
 $('#who').onchange = async (e) => { if (e.target.value) await j('/api/login', { method: 'POST', body: JSON.stringify({ email: e.target.value }) }); else await j('/api/logout'); cfg = await j('/api/config'); route(); if (openId) openInvoice(openId); };
@@ -168,8 +168,10 @@ function openInvoice(id) {
     </div>
     <footer>${canAct ? (cfg.user?.canApprove ? `<input type="text" class="note" id="note" placeholder="Note for the record, e.g. credit note requested from supplier">
       <button class="btn primary" data-d="approve">Approve ${esc(r.Currency)} ${amount(r['Invoice total'])}</button><button class="btn danger" data-d="reject">Put on hold</button>`
-      : '<span class="small muted">Only the Finance Manager can approve or hold. Sign in as Rachel Ong.</span>') : `<span class="small muted">${esc(r.Decision || 'No decision needed')}</span>`}</footer>`;
+      : '<span class="small muted">Only the Finance Manager can approve or hold. Sign in as Rachel Ong.</span>') : `<span class="small muted">${esc(r.Decision || 'No decision needed')}</span>`}${OFFLINE ? `<button class="btn" id="invAsk">${icon('chat-text')}Ask the Assistant about this invoice</button>` : ''}</footer>`;
   $('#inv').classList.add('open');
+  // offline copy: the recorded answers about this invoice (a blocked duplicate is the second copy received)
+  if ($('#invAsk')) $('#invAsk').onclick = () => AS.askAbout({ kind: 'invoice', ref: r['Invoice number'], supplier: sup(r), po: r['PO number'], ...(r.Status === 'Duplicate - blocked' ? { copy: 2 } : {}) });
   $('#invClose').onclick = () => { $('#inv').classList.remove('open'); openId = null; route(); };
   $$('#inv [data-d]').forEach((b) => (b.onclick = async () => {
     b.disabled = true; b.textContent = 'Recording…';
